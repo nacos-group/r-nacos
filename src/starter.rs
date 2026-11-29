@@ -241,7 +241,9 @@ pub async fn config_factory(sys_config: Arc<AppSysConfig>) -> anyhow::Result<Fac
             ));
         }
     }
-    Ok(factory.init().await)
+    let factory_data = factory.init().await;
+    start_raft_auto_init_job(store, raft, sys_config, cluster_sender).await;
+    Ok(factory_data)
 }
 
 pub fn build_share_data(factory_data: FactoryData) -> anyhow::Result<Arc<AppShareData>> {
@@ -329,12 +331,20 @@ async fn build_raft(
         network,
         store.clone(),
     ));
-    if sys_config.raft_auto_init {
-        tokio::spawn(auto_init_raft(store, raft.clone(), sys_config.clone()));
-    } else if !sys_config.raft_join_addr.is_empty() {
-        tokio::spawn(auto_join_raft(store, sys_config.clone(), cluster_sender));
-    }
     Ok(raft)
+}
+
+async fn start_raft_auto_init_job(
+    store: Arc<FileStore>,
+    raft: Arc<NacosRaft>,
+    sys_config: Arc<AppSysConfig>,
+    cluster_sender: Arc<RaftClusterRequestSender>,
+) {
+    if sys_config.raft_auto_init {
+        tokio::spawn(auto_init_raft(store, raft, sys_config));
+    } else if !sys_config.raft_join_addr.is_empty() {
+        tokio::spawn(auto_join_raft(store, sys_config, cluster_sender));
+    }
 }
 
 async fn auto_init_raft(

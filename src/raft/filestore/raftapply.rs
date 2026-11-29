@@ -418,10 +418,30 @@ impl Handler<StateApplyAsyncRequest> for StateApplyManager {
     type Result = ResponseActFuture<Self, anyhow::Result<StateApplyResponse>>;
 
     fn handle(&mut self, msg: StateApplyAsyncRequest, _ctx: &mut Self::Context) -> Self::Result {
-        let log_manager = self.log_manager.clone().unwrap();
-        let index_manager = self.index_manager.clone().unwrap();
-        let snapshot_manager = self.snapshot_manager.clone().unwrap();
-        let data_wrap = self.data_wrap.clone().unwrap();
+        let (log_manager, index_manager, snapshot_manager, data_wrap) = match (
+            self.log_manager.clone(),
+            self.index_manager.clone(),
+            self.snapshot_manager.clone(),
+            self.data_wrap.clone(),
+        ) {
+            (Some(log_manager), Some(index_manager), Some(snapshot_manager), Some(data_wrap)) => {
+                (log_manager, index_manager, snapshot_manager, data_wrap)
+            }
+            _ => {
+                log::error!(
+                    "StateApplyManager dependencies are not injected yet, reject raft state apply request"
+                );
+                return Box::pin(
+                    async {
+                        Err(anyhow::anyhow!(
+                            "StateApplyManager dependencies are not injected yet, reject raft state apply request"
+                        ))
+                    }
+                    .into_actor(self)
+                    .map(|r, _act, _ctx| r),
+                );
+            }
+        };
         match &msg {
             StateApplyAsyncRequest::BuildSnapshot => {}
             StateApplyAsyncRequest::ApplyRequest(req) => {
