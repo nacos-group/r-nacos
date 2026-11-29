@@ -489,7 +489,11 @@ impl NamingActor {
         let client_id = instance.client_id.clone();
         let instance_key =
             InstanceKey::new_by_service_key(key, instance.ip.clone(), instance.port.to_owned());
-        if (instance.from_grpc || instance.is_from_cluster()) && !instance.client_id.is_empty() {
+        // 持久实例经raft复制同步，生命周期与client连接解耦，不参与distro client同步与断连清理
+        if (instance.from_grpc || instance.is_from_cluster())
+            && !instance.client_id.is_empty()
+            && instance.ephemeral
+        {
             if let Some(set) = self.client_instance_set.get_mut(&client_id) {
                 set.insert(instance_key.clone());
             } else {
@@ -549,6 +553,12 @@ impl NamingActor {
             for instance_key in keys {
                 let service_key = instance_key.get_service_key();
                 let short_key = instance_key.get_short_key();
+                //持久实例经raft复制，不随client连接断开或distro同步清理摘除
+                if let Some(instance) = self.get_instance(&service_key, &short_key) {
+                    if !instance.ephemeral {
+                        continue;
+                    }
+                }
                 self.remove_instance(&service_key, &short_key, Some(client_id));
             }
         }
@@ -1119,6 +1129,12 @@ impl NamingActor {
             }
         }
         for (service_key, client_key) in remove_keys {
+            // 持久实例经raft复制同步，不随distro client差异清理摘除
+            if let Some(instance) = self.get_instance(&service_key, &client_key) {
+                if !instance.ephemeral {
+                    continue;
+                }
+            }
             self.remove_instance(&service_key, &client_key, None);
         }
         new_items
