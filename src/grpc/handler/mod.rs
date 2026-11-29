@@ -223,6 +223,7 @@ impl PayloadHandler for InvokerHandler {
                 let response = ServerCheckResponse {
                     result_code: SUCCESS_CODE,
                     connection_id: Some(request_meta.connection_id.as_ref().to_owned()),
+                    support_ability_negotiation: true,
                     ..Default::default()
                 };
                 return Ok(HandlerResult::success(PayloadUtils::build_payload(

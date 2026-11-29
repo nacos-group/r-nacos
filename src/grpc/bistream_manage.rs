@@ -14,7 +14,10 @@ use crate::{
 };
 
 use super::{
-    api_model::{ConfigChangeNotifyRequest, NotifySubscriberRequest, CONFIG_MODEL, NAMING_MODEL},
+    api_model::{
+        build_server_ability_table, ConfigChangeNotifyRequest, NotifySubscriberRequest,
+        SetupAckRequest, CONFIG_MODEL, INTERNAL_MODEL, NAMING_MODEL,
+    },
     bistream_conn::{BiStreamConn, BiStreamSenderCmd},
     handler::converter::ModelConverter,
     nacos_proto::Payload,
@@ -250,12 +253,27 @@ impl Handler<BiStreamManageCmd> for BiStreamManage {
                     if t.as_str() == "ConnectionSetupRequest" {
                         let body_vec = payload.body.unwrap_or_default().value;
                         let request: ConnectionSetupRequest = serde_json::from_slice(&body_vec)?;
+                        let mut registered = false;
                         if let Some(item) = self.conn_cache.get_mut(&client_id) {
                             if let Some(client_version) = request.client_version {
                                 item.client_version =
                                     Arc::new(ClientVersion::from_string(&client_version));
                             }
                             item.namespace = NamespaceType::from_option(request.tenant);
+                            registered = true;
+                        }
+                        if registered && request.ability_table.is_some() {
+                            let ack = SetupAckRequest {
+                                module: Some(INTERNAL_MODEL.to_string()),
+                                request_id: Some(self.next_request_id()),
+                                headers: None,
+                                ability_table: Some(build_server_ability_table()),
+                            };
+                            let payload = Arc::new(PayloadUtils::build_payload(
+                                "SetupAckRequest",
+                                serde_json::to_string(&ack)?,
+                            ));
+                            self.send_to_client(&client_id, BiStreamSenderCmd::Send(payload));
                         }
                     }
                     self.active_client(client_id).ok();
@@ -453,5 +471,103 @@ mod memory_cleanup_tests {
             .unwrap();
         assert!(manager.conn_cache[&id].conn == new);
         manager.remove_client(&id);
+    }
+}
+
+#[cfg(test)]
+mod setup_ack_tests {
+    use super::*;
+    use crate::grpc::api_model::SERVER_ABILITY_SUPPORT_PERSISTENT_INSTANCE_BY_GRPC;
+
+    fn build_setup_payload(ability_table: Option<HashMap<String, bool>>) -> Payload {
+        let request = ConnectionSetupRequest {
+            client_version: Some("Nacos:2.3.0".to_owned()),
+            tenant: Some("".to_owned()),
+            ability_table,
+            ..Default::default()
+        };
+        PayloadUtils::build_payload(
+            "ConnectionSetupRequest",
+            serde_json::to_string(&request).unwrap(),
+        )
+    }
+
+    async fn setup_conn(
+        manager: &Addr<BiStreamManage>,
+        id: &Arc<String>,
+        ability_table: Option<HashMap<String, bool>>,
+    ) -> tokio::sync::mpsc::Receiver<Result<Payload, tonic::Status>> {
+        let (tx, rx) = tokio::sync::mpsc::channel(16);
+        let conn = BiStreamConn::without_receiver(tx, id.clone(), manager.clone());
+        manager
+            .send(BiStreamManageCmd::AddConn(id.clone(), conn))
+            .await
+            .unwrap()
+            .unwrap();
+        manager
+            .send(BiStreamManageCmd::Response(
+                id.clone(),
+                build_setup_payload(ability_table),
+            ))
+            .await
+            .unwrap()
+            .unwrap();
+        rx
+    }
+
+    async fn query_clients(manager: &Addr<BiStreamManage>) -> Vec<Arc<String>> {
+        match manager
+            .send(BiStreamManageCmd::QueryConnList)
+            .await
+            .unwrap()
+            .unwrap()
+        {
+            BiStreamManageResult::ConnList(clients) => clients,
+            _ => panic!("unexpected query result"),
+        }
+    }
+
+    #[actix_rt::test]
+    async fn setup_with_ability_table_pushes_setup_ack() {
+        let manager = BiStreamManage::new().start();
+        let id = Arc::new("ability-client".to_owned());
+        let ability_table = HashMap::from([("fuzzyWatch".to_owned(), false)]);
+        let mut rx = setup_conn(&manager, &id, Some(ability_table)).await;
+
+        let payload = tokio::time::timeout(Duration::from_millis(500), rx.recv())
+            .await
+            .expect("setup ack must be pushed within window")
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            PayloadUtils::get_payload_type(&payload).map(|s| s.as_str()),
+            Some("SetupAckRequest")
+        );
+        let ack: SetupAckRequest =
+            serde_json::from_slice(&payload.body.unwrap_or_default().value).unwrap();
+        assert_eq!(ack.module.as_deref(), Some(INTERNAL_MODEL));
+        assert!(!ack.request_id.as_ref().unwrap().is_empty());
+        let table = ack.ability_table.unwrap();
+        assert_eq!(
+            table.get(SERVER_ABILITY_SUPPORT_PERSISTENT_INSTANCE_BY_GRPC),
+            Some(&true)
+        );
+
+        assert!(tokio::time::timeout(Duration::from_millis(200), rx.recv())
+            .await
+            .is_err());
+        assert!(query_clients(&manager).await.contains(&id));
+    }
+
+    #[actix_rt::test]
+    async fn setup_without_ability_table_keeps_compatible_path() {
+        let manager = BiStreamManage::new().start();
+        let id = Arc::new("legacy-client".to_owned());
+        let mut rx = setup_conn(&manager, &id, None).await;
+
+        assert!(tokio::time::timeout(Duration::from_millis(200), rx.recv())
+            .await
+            .is_err());
+        assert!(query_clients(&manager).await.contains(&id));
     }
 }
