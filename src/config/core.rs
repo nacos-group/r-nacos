@@ -384,12 +384,12 @@ impl ConfigListener {
     }
 
     fn timeout_at(&mut self, current_time: i64) {
-        let deadlines: Vec<_> = self
-            .time_listener
-            .range(..=current_time)
-            .take(10000)
-            .map(|(&deadline, _)| deadline)
-            .collect();
+        let mut deadlines: Vec<i64> = Vec::new();
+        for (key, _) in self.time_listener.iter().take(10000) {
+            if *key < current_time {
+                deadlines.push(*key);
+            }
+        }
         for deadline in deadlines {
             if let Some(versions) = self.time_listener.remove(&deadline) {
                 for version in versions {
@@ -398,16 +398,6 @@ impl ConfigListener {
                     }
                 }
             }
-        }
-        // HTTP clients can disconnect before their long-poll deadline.
-        let cancelled: Vec<_> = self
-            .sender_map
-            .iter()
-            .filter(|(_, request)| request.sender.is_closed())
-            .map(|(&version, _)| version)
-            .collect();
-        for version in cancelled {
-            self.remove_listener(version);
         }
     }
 
