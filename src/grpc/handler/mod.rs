@@ -6,8 +6,9 @@ use self::{
     config_change_batch_listen::ConfigChangeBatchListenRequestHandler,
     config_publish::ConfigPublishRequestHandler, config_query::ConfigQueryRequestHandler,
     config_remove::ConfigRemoveRequestHandler, naming_batch_instance::BatchInstanceRequestHandler,
-    naming_instance::InstanceRequestHandler, naming_route::NamingRouteRequestHandler,
-    naming_service_list::ServiceListRequestHandler,
+    naming_instance::InstanceRequestHandler,
+    naming_persistent_instance::PersistentInstanceRequestHandler,
+    naming_route::NamingRouteRequestHandler, naming_service_list::ServiceListRequestHandler,
     naming_service_query::ServiceQueryRequestHandler,
     naming_subscribe_service::SubscribeServiceRequestHandler, raft_route::RaftRouteRequestHandler,
 };
@@ -30,6 +31,7 @@ pub mod config_remove;
 pub mod converter;
 pub mod naming_batch_instance;
 pub mod naming_instance;
+pub mod naming_persistent_instance;
 pub mod naming_route;
 pub mod naming_service_list;
 pub mod naming_service_query;
@@ -55,6 +57,7 @@ pub(crate) const CONFIG_REMOVE_REQUEST: &str = "ConfigRemoveRequest";
 pub(crate) const CONFIG_BATCH_LISTEN_REQUEST: &str = "ConfigBatchListenRequest";
 
 pub(crate) const INSTANCE_REQUEST: &str = "InstanceRequest";
+pub(crate) const PERSISTENT_INSTANCE_REQUEST: &str = "PersistentInstanceRequest";
 pub(crate) const BATCH_INSTANCE_REQUEST: &str = "BatchInstanceRequest";
 pub(crate) const SUBSCRIBE_SERVICE_REQUEST: &str = "SubscribeServiceRequest";
 pub(crate) const SERVICE_QUERY_REQUEST: &str = "ServiceQueryRequest";
@@ -169,6 +172,10 @@ impl InvokerHandler {
         self.add_handler(
             INSTANCE_REQUEST,
             Box::new(InstanceRequestHandler::new(app_data.clone())),
+        );
+        self.add_handler(
+            PERSISTENT_INSTANCE_REQUEST,
+            Box::new(PersistentInstanceRequestHandler::new(app_data.clone())),
         );
         self.add_handler(
             BATCH_INSTANCE_REQUEST,

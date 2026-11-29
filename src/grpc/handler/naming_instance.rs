@@ -13,7 +13,7 @@ use crate::{
             Instance as ApiInstance, InstanceRequest, InstanceResponse, ERROR_CODE, SUCCESS_CODE,
         },
         nacos_proto::Payload,
-        PayloadHandler, PayloadUtils,
+        PayloadHandler, PayloadUtils, RequestMeta,
     },
     naming::{
         core::{NamingActor, NamingCmd},
@@ -25,12 +25,85 @@ use crate::{
 use actix::prelude::Addr;
 use async_trait::async_trait;
 
-const REGISTER_INSTANCE: &str = "registerInstance";
+pub(crate) const REGISTER_INSTANCE: &str = "registerInstance";
 
-const DE_REGISTER_INSTANCE: &str = "deregisterInstance";
+pub(crate) const DE_REGISTER_INSTANCE: &str = "deregisterInstance";
 
 pub struct InstanceRequestHandler {
     app_data: Arc<AppShareData>,
+}
+
+/// 处理实例请求体: 命名空间权限校验、实例转换、下发 naming core 并构造响应;
+/// InstanceRequest 与 PersistentInstanceRequest 共用
+pub(crate) async fn handle_instance_body(
+    app_data: &Arc<AppShareData>,
+    request: InstanceRequest,
+    request_meta: RequestMeta,
+) -> anyhow::Result<HandlerResult> {
+    let request_id = request.request_id.clone();
+    let namespace = Arc::new(NamingUtils::default_namespace(
+        request.namespace.clone().unwrap_or_default(),
+    ));
+    if !request_meta
+        .namespace_privilege()
+        .check_permission(&namespace)
+    {
+        return Ok(HandlerResult::error(
+            403,
+            format!(
+                "NO_NAMESPACE_PERMISSION, user no such namespace permission: {}",
+                namespace
+            ),
+        ));
+    }
+    let mut is_de_register = false;
+    if let Some(t) = &request.r#type {
+        if t == DE_REGISTER_INSTANCE {
+            is_de_register = true;
+        }
+    }
+    let instance =
+        InstanceRequestHandler::convert_to_instance(request, request_meta.connection_id)?;
+    let cmd = if is_de_register {
+        NamingCmd::Delete(instance)
+    } else {
+        let update_tag = InstanceUpdateTag {
+            weight: instance.weight != 1.0f32,
+            metadata: true,
+            enabled: !instance.enabled,
+            ephemeral: false,
+            from_update: false,
+        };
+        NamingCmd::Update(instance, Some(update_tag))
+    };
+    let mut response = InstanceResponse {
+        request_id,
+        message: Some("".to_string()),
+        ..Default::default()
+    };
+    match app_data.naming_addr.send(cmd).await {
+        Ok(_res) => {
+            response.result_code = SUCCESS_CODE;
+            if is_de_register {
+                response.r#type = Some(DE_REGISTER_INSTANCE.to_string());
+            } else {
+                response.r#type = Some(REGISTER_INSTANCE.to_string());
+            }
+        }
+        Err(err) => {
+            response.result_code = ERROR_CODE;
+            response.error_code = 500u16;
+            response.message = Some(err.to_string());
+            return Ok(HandlerResult::success(PayloadUtils::build_payload(
+                "ErrorResponse",
+                serde_json::to_string(&response)?,
+            )));
+        }
+    };
+    Ok(HandlerResult::success(PayloadUtils::build_payload(
+        "InstanceResponse",
+        serde_json::to_string(&response)?,
+    )))
 }
 
 impl InstanceRequestHandler {
@@ -103,69 +176,6 @@ impl PayloadHandler for InstanceRequestHandler {
     ) -> anyhow::Result<HandlerResult> {
         let body_vec = request_payload.body.unwrap_or_default().value;
         let request: InstanceRequest = serde_json::from_slice(&body_vec)?;
-        let request_id = request.request_id.clone();
-        let namespace = Arc::new(NamingUtils::default_namespace(
-            request.namespace.clone().unwrap_or_default(),
-        ));
-        if !request_meta
-            .namespace_privilege()
-            .check_permission(&namespace)
-        {
-            return Ok(HandlerResult::error(
-                403,
-                format!(
-                    "NO_NAMESPACE_PERMISSION, user no such namespace permission: {}",
-                    namespace
-                ),
-            ));
-        }
-        let mut is_de_register = false;
-        if let Some(t) = &request.r#type {
-            if t == DE_REGISTER_INSTANCE {
-                is_de_register = true;
-            }
-        }
-        let instance = Self::convert_to_instance(request, request_meta.connection_id)?;
-        let cmd = if is_de_register {
-            NamingCmd::Delete(instance)
-        } else {
-            let update_tag = InstanceUpdateTag {
-                weight: instance.weight != 1.0f32,
-                metadata: true,
-                enabled: !instance.enabled,
-                ephemeral: false,
-                from_update: false,
-            };
-            NamingCmd::Update(instance, Some(update_tag))
-        };
-        let mut response = InstanceResponse {
-            request_id,
-            message: Some("".to_string()),
-            ..Default::default()
-        };
-        match self.app_data.naming_addr.send(cmd).await {
-            Ok(_res) => {
-                //let res:ConfigResult = res.unwrap();
-                response.result_code = SUCCESS_CODE;
-                if is_de_register {
-                    response.r#type = Some(DE_REGISTER_INSTANCE.to_string());
-                } else {
-                    response.r#type = Some(REGISTER_INSTANCE.to_string());
-                }
-            }
-            Err(err) => {
-                response.result_code = ERROR_CODE;
-                response.error_code = 500u16;
-                response.message = Some(err.to_string());
-                return Ok(HandlerResult::success(PayloadUtils::build_payload(
-                    "ErrorResponse",
-                    serde_json::to_string(&response)?,
-                )));
-            }
-        };
-        Ok(HandlerResult::success(PayloadUtils::build_payload(
-            "InstanceResponse",
-            serde_json::to_string(&response)?,
-        )))
+        handle_instance_body(&self.app_data, request, request_meta).await
     }
 }
