@@ -53,6 +53,8 @@ pub struct ServerCheckResponse {
     pub message: String,
     pub request_id: String,
     pub connection_id: Option<String>,
+    /// 是否支持能力协商(2.3+协议)，序列化字段名为 supportAbilityNegotiation
+    pub support_ability_negotiation: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize, Default)]
@@ -84,6 +86,29 @@ pub struct ConnectionSetupRequest {
     pub client_version: Option<String>,
     pub tenant: Option<String>,
     pub labels: Option<HashMap<String, String>>,
+    /// 客户端能力表(2.3+协议)，老客户端缺失时为 None
+    pub ability_table: Option<HashMap<String, bool>>,
+}
+
+pub const SERVER_ABILITY_SUPPORT_PERSISTENT_INSTANCE_BY_GRPC: &str =
+    "supportPersistentInstanceByGrpc";
+
+#[derive(Debug, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct SetupAckRequest {
+    pub module: Option<String>,
+    pub request_id: Option<String>,
+    pub headers: Option<HashMap<String, String>>,
+    /// 服务端能力表，对齐 java SetupAckRequest.getAbilityTable()
+    pub ability_table: Option<HashMap<String, bool>>,
+}
+
+/// 服务端当前能力表，声明支持的能力项
+pub fn build_server_ability_table() -> HashMap<String, bool> {
+    HashMap::from([(
+        SERVER_ABILITY_SUPPORT_PERSISTENT_INSTANCE_BY_GRPC.to_string(),
+        true,
+    )])
 }
 
 // --- config ---
@@ -398,4 +423,105 @@ pub struct ServiceListResponse {
 
     pub count: usize,
     pub service_names: Option<Vec<Arc<String>>>,
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn test_server_check_response_serialization() {
+        let response = ServerCheckResponse {
+            result_code: SUCCESS_CODE,
+            error_code: 0,
+            message: "".to_string(),
+            request_id: "".to_string(),
+            connection_id: Some("conn-1".to_string()),
+            support_ability_negotiation: true,
+        };
+        let value: serde_json::Value = serde_json::to_value(&response).unwrap();
+        assert_eq!(value["resultCode"], json!(200));
+        assert_eq!(value["errorCode"], json!(0));
+        assert_eq!(value["message"], json!(""));
+        assert_eq!(value["requestId"], json!(""));
+        assert_eq!(value["connectionId"], json!("conn-1"));
+        assert_eq!(value["supportAbilityNegotiation"], json!(true));
+    }
+
+    #[test]
+    fn test_server_check_response_default_negotiation_false() {
+        let response = ServerCheckResponse::default();
+        let value: serde_json::Value = serde_json::to_value(&response).unwrap();
+        assert_eq!(value["supportAbilityNegotiation"], json!(false));
+    }
+
+    #[test]
+    fn test_connection_setup_request_parse_with_ability_table() {
+        let body = r#"{
+            "clientVersion": "2.3.0",
+            "tenant": "",
+            "labels": {"source": "nacos-client"},
+            "abilityTable": {"fuzzyWatch": false, "supportPersistentInstanceByGrpc": true}
+        }"#;
+        let request: ConnectionSetupRequest = serde_json::from_str(body).unwrap();
+        assert_eq!(request.client_version.as_deref(), Some("2.3.0"));
+        let ability_table = request.ability_table.unwrap();
+        assert_eq!(ability_table.get("fuzzyWatch"), Some(&false));
+        assert_eq!(
+            ability_table.get("supportPersistentInstanceByGrpc"),
+            Some(&true)
+        );
+    }
+
+    #[test]
+    fn test_connection_setup_request_parse_without_ability_table() {
+        let body = r#"{
+            "clientVersion": "2.2.0",
+            "tenant": "",
+            "labels": {"source": "nacos-client"}
+        }"#;
+        let request: ConnectionSetupRequest = serde_json::from_str(body).unwrap();
+        assert!(request.ability_table.is_none());
+    }
+
+    #[test]
+    fn test_connection_setup_request_parse_null_ability_table() {
+        let body = r#"{
+            "clientVersion": "2.2.0",
+            "tenant": "",
+            "labels": {"source": "nacos-client"},
+            "abilityTable": null
+        }"#;
+        let request: ConnectionSetupRequest = serde_json::from_str(body).unwrap();
+        assert!(request.ability_table.is_none());
+    }
+
+    #[test]
+    fn test_setup_ack_request_serialization() {
+        let request = SetupAckRequest {
+            module: Some(INTERNAL_MODEL.to_string()),
+            request_id: Some("1".to_string()),
+            headers: None,
+            ability_table: Some(build_server_ability_table()),
+        };
+        let value: serde_json::Value = serde_json::to_value(&request).unwrap();
+        assert_eq!(value["module"], json!("internal"));
+        assert_eq!(value["requestId"], json!("1"));
+        assert_eq!(
+            value["abilityTable"]["supportPersistentInstanceByGrpc"],
+            json!(true)
+        );
+    }
+
+    #[test]
+    fn test_build_server_ability_table() {
+        let ability_table = build_server_ability_table();
+        assert_eq!(ability_table.len(), 1);
+        assert_eq!(
+            ability_table.get(SERVER_ABILITY_SUPPORT_PERSISTENT_INSTANCE_BY_GRPC),
+            Some(&true)
+        );
+    }
 }
