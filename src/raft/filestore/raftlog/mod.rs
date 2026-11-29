@@ -1657,19 +1657,17 @@ mod tests {
         }
     }
 
-    /// `LogInnerManager::write` 在 `current_index_count` 达到 `index_interval` 且
-    /// `end_index != record.index` 时返回 `LogWriteMark::IndexEqualError`，且不提交索引项、
-    /// 不重置计数、不推进有效记录数（用例5）。
+    /// `LogInnerManager::write` 在 `record.index` 超过当前 `end_index`（日志索引跳变）时
+    /// 返回 `LogWriteMark::IndexEqualError`，且拒绝写入不产生任何副作用：不写记录、
+    /// 不新增索引项、计数器与 end_index 均保持不变。
     #[tokio::test]
     async fn write_index_equal_error_when_index_mismatch() {
         let temp = tempfile::tempdir().unwrap();
         let log_path = temp.path().join("log_unit").to_string_lossy().into_owned();
         let mut mgr = LogInnerManager::init(log_path, 0, 0, 0).await.unwrap();
-        let interval = mgr.header.index_interval;
 
-        // 写入 interval-1 条 index 连续的记录，使 current_index_count 达到 interval-1，
-        // 每条走 else 分支推进 msg_count 但不触发 index 校验。
-        for i in 0..(interval as u64 - 1) {
+        // 写入若干条 index 连续的记录。
+        for i in 0..3u64 {
             let mark = mgr.write(&new_record(i, 1)).await.unwrap();
             assert!(
                 matches!(mark, LogWriteMark::Success),
@@ -1677,26 +1675,21 @@ mod tests {
                 i
             );
         }
-        assert_eq!(mgr.current_index_count, interval - 1);
-        assert_eq!(mgr.msg_count, (interval as u64) - 1);
-        assert_eq!(mgr.get_end_index(), (interval as u64) - 1);
+        assert_eq!(mgr.get_end_index(), 3);
 
         let indexs_len_before = mgr.indexs.len();
         let count_before = mgr.current_index_count;
+        let msg_count_before = mgr.msg_count;
 
-        // 下一条使 current_index_count 达到 interval 触发 index 校验；故意传入跳变的 index。
-        // end_index = interval-1，与 record.index 不匹配。
-        let bad_index = (interval as u64) + 100;
-        let mark = mgr.write(&new_record(bad_index, 1)).await.unwrap();
+        // 传入跳变的 index（大于 end_index），触发 IndexEqualError。
+        let mark = mgr.write(&new_record(100, 1)).await.unwrap();
         assert!(matches!(mark, LogWriteMark::IndexEqualError));
 
-        // 索引项未新增
+        // 拒绝写入无副作用：索引项、计数、有效记录数均未变化。
         assert_eq!(mgr.indexs.len(), indexs_len_before);
-        // current_index_count 未被重置为 0（保持为 interval）
-        assert_eq!(mgr.current_index_count, interval);
-        assert_eq!(mgr.current_index_count, count_before + 1);
-        // 该条未被计入有效记录：end_index 未推进
-        assert_eq!(mgr.get_end_index(), (interval as u64) - 1);
+        assert_eq!(mgr.current_index_count, count_before);
+        assert_eq!(mgr.msg_count, msg_count_before);
+        assert_eq!(mgr.get_end_index(), 3);
     }
 
     /// 对照用例：index 匹配时正常写入，索引项按预期新增、计数重置（需求4.3，匹配路径不受影响）。
