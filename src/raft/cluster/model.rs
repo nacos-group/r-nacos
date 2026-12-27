@@ -57,16 +57,10 @@ impl SetConfigReq {
         }
     }
 
+    ///
+    /// 依据 data_id 后缀推断配置类型，委托 ConfigType 公共实现，与迁移导出保持规则一致
     pub fn detect_config_type(data_id: Arc<String>) -> Option<Arc<String>> {
-        if let Some(pos) = data_id.rfind('.') {
-            let suffix = &data_id[pos + 1..];
-
-            if !suffix.is_empty() {
-                return Some(ConfigType::new_by_value(suffix).get_value());
-            }
-        }
-
-        None
+        ConfigType::detect_by_data_id(&data_id)
     }
 }
 

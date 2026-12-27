@@ -1,4 +1,5 @@
 use crate::common::constant::{CONFIG_TREE_NAME, EMPTY_STR, NAMESPACE_TREE_NAME};
+use crate::config::config_type::ConfigType;
 use crate::config::core::{ConfigKey, ConfigValue};
 use crate::config::model::ConfigValueDO;
 use crate::namespace::model::{NamespaceDO, FROM_USER_VALUE};
@@ -129,6 +130,7 @@ fn build_config_record(
 ) -> anyhow::Result<TransferRecordDto> {
     let content = Arc::new(config_info.content.clone().unwrap_or_default());
     let mut config_value = ConfigValue::new(content.clone());
+    config_value.config_type = ConfigType::detect_by_data_id(key.data_id.as_str());
     config_value.update_value(
         content,
         table_seq.next_config_id() as u64,
@@ -144,4 +146,45 @@ fn build_config_record(
         table_id: 0,
     };
     Ok(record)
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::config::core::ConfigKey;
+    use crate::config::model::ConfigValueDO;
+    use crate::transfer::sqlite::TableSeq;
+    use nacos_rust_client::client::config_client::api_model::ConfigInfoDto;
+
+    use super::*;
+
+    /// 用例2：openapi 导出记录按 data_id 后缀写入配置类型，且既有字段不回归
+    #[test]
+    fn test_build_config_record_config_type() {
+        let test_cases = [
+            ("application.yml", "a: 1", Some("yaml")),
+            ("app.conf", "xxx", Some("text")),
+            ("app", "xxx", None),
+        ];
+        for (data_id, content, expected_type) in test_cases {
+            let config_info = ConfigInfoDto {
+                data_id: data_id.to_owned(),
+                group: "DEFAULT_GROUP".to_owned(),
+                content: Some(content.to_owned()),
+                ..Default::default()
+            };
+            let key = ConfigKey::new(data_id, "DEFAULT_GROUP", "");
+            let record =
+                build_config_record(&mut TableSeq::default(), key.clone(), &config_info).unwrap();
+            let value_do = ConfigValueDO::from_bytes(&record.value).unwrap();
+            assert_eq!(
+                value_do.config_type.as_deref(),
+                expected_type,
+                "data_id: {data_id}"
+            );
+            assert_eq!(value_do.content.as_deref(), Some(content));
+            assert_eq!(value_do.histories.len(), 1);
+            assert_eq!(record.key, key.build_key().as_bytes().to_vec());
+            assert_eq!(record.table_name, Some(CONFIG_TREE_NAME.clone()));
+        }
+    }
 }

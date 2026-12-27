@@ -2,6 +2,7 @@ use crate::common::constant::{
     CONFIG_TREE_NAME, EMPTY_ARC_STRING, EMPTY_STR, NAMESPACE_TREE_NAME, USER_TREE_NAME,
 };
 use crate::common::sqlx_utils::MySqlExecutor;
+use crate::config::config_type::ConfigType;
 use crate::config::core::{ConfigKey, ConfigValue};
 use crate::config::model::ConfigValueDO;
 use crate::config::ConfigUtils;
@@ -101,6 +102,7 @@ fn build_config_record(
 ) -> anyhow::Result<TransferRecordDto> {
     let current_content = config_do.content.unwrap_or_default();
     let mut config_value = ConfigValue::new(Arc::new(current_content.clone()));
+    config_value.config_type = ConfigType::detect_by_data_id(key.data_id.as_str());
     let mut last_content = None;
     let mut use_histories = vec![];
     for item in histories {
@@ -217,4 +219,82 @@ async fn apply_user(
     }
     log::info!("transfer user count:{count}");
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::config::core::ConfigKey;
+    use crate::config::model::ConfigValueDO;
+    use crate::transfer::mysql::dao::config::ConfigInfoDO;
+    use crate::transfer::mysql::dao::config_history::ConfigHistoryDO;
+    use crate::transfer::sqlite::TableSeq;
+    use std::collections::HashSet;
+
+    use super::*;
+
+    /// 用例3场景A：带历史版本的可识别后缀配置，多次历史回放后类型保持且历史照旧迁移
+    #[test]
+    fn test_build_config_record_with_histories_keeps_config_type() {
+        let config_do = ConfigInfoDO {
+            data_id: Some("application.yml".to_owned()),
+            group_id: Some("DEFAULT_GROUP".to_owned()),
+            tenant_id: Some("".to_owned()),
+            content: Some("current: 1".to_owned()),
+            gmt_modified_timestamp: Some(1700000000),
+            ..Default::default()
+        };
+        let histories = vec![
+            ConfigHistoryDO {
+                content: Some("v1: 1".to_owned()),
+                gmt_create_timestamp: Some(1699990000),
+                op_type: Some("I".to_owned()),
+                ..Default::default()
+            },
+            ConfigHistoryDO {
+                content: Some("v2: 1".to_owned()),
+                gmt_create_timestamp: Some(1699995000),
+                op_type: Some("U".to_owned()),
+                ..Default::default()
+            },
+        ];
+        let key = ConfigKey::new("application.yml", "DEFAULT_GROUP", "");
+        let record =
+            build_config_record(&mut TableSeq::default(), key.clone(), config_do, histories)
+                .unwrap();
+        let value_do = ConfigValueDO::from_bytes(&record.value).unwrap();
+        assert_eq!(value_do.config_type.as_deref(), Some("yaml"));
+        assert_eq!(value_do.content.as_deref(), Some("current: 1"));
+        assert_eq!(value_do.histories.len(), 3);
+        let history_contents: HashSet<&str> = value_do
+            .histories
+            .iter()
+            .map(|e| e.content.as_deref().unwrap_or_default())
+            .collect();
+        assert_eq!(
+            history_contents,
+            ["v1: 1", "v2: 1", "current: 1"]
+                .iter()
+                .copied()
+                .collect::<HashSet<&str>>()
+        );
+        assert_eq!(record.key, key.build_key().as_bytes().to_vec());
+    }
+
+    /// 用例3场景B：data_id 为空的容错场景，正常返回记录且类型为 None
+    #[test]
+    fn test_build_config_record_empty_data_id() {
+        let config_do = ConfigInfoDO {
+            data_id: Some("".to_owned()),
+            group_id: Some("DEFAULT_GROUP".to_owned()),
+            tenant_id: Some("".to_owned()),
+            content: Some("xxx".to_owned()),
+            ..Default::default()
+        };
+        let key = ConfigKey::new("", "DEFAULT_GROUP", "");
+        let record = build_config_record(&mut TableSeq::default(), key, config_do, vec![]).unwrap();
+        let value_do = ConfigValueDO::from_bytes(&record.value).unwrap();
+        assert_eq!(value_do.config_type, None);
+        assert_eq!(value_do.content.as_deref(), Some("xxx"));
+        assert_eq!(value_do.histories.len(), 1);
+    }
 }

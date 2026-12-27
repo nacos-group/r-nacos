@@ -61,6 +61,20 @@ impl ConfigType {
     }
 
     ///
+    /// 依据 data_id 的文件后缀推断配置类型；
+    /// 后缀不可识别返回 text，无后缀(不含 `.` 或以 `.` 结尾)返回 None；
+    /// zip 导入与迁移导出共用此实现，保证类型推断规则一致。
+    pub fn detect_by_data_id(data_id: &str) -> Option<Arc<String>> {
+        if let Some(pos) = data_id.rfind('.') {
+            let suffix = &data_id[pos + 1..];
+            if !suffix.is_empty() {
+                return Some(Self::new_by_value(suffix).get_value());
+            }
+        }
+        None
+    }
+
+    ///
     /// 获取类型对应媒介类型
     ///
     pub fn get_media_type(&self) -> &'static str {
@@ -72,6 +86,44 @@ impl ConfigType {
             ConfigType::Html => MEDIA_TYPE_TEXT_HTML,
             ConfigType::Properties => MEDIA_TYPE_TEXT_PLAIN,
             ConfigType::Toml => MEDIA_TYPE_TEXT_PLAIN,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::raft::cluster::model::SetConfigReq;
+    use std::sync::Arc;
+
+    use super::*;
+
+    /// 表驱动验证 data_id 后缀到配置类型的完整映射，并确认 zip 导入入口结果一致
+    #[test]
+    fn test_detect_by_data_id() {
+        let test_cases = [
+            ("application.yml", Some("yaml")),
+            ("application.yaml", Some("yaml")),
+            ("service.json", Some("json")),
+            ("jdbc.properties", Some("properties")),
+            ("logback.xml", Some("xml")),
+            ("rule.toml", Some("toml")),
+            ("page.html", Some("html")),
+            ("app.conf", Some("text")),
+            ("APP.YML", Some("yaml")),
+            ("a.b.yml", Some("yaml")),
+            ("app", None),
+            ("app.", None),
+        ];
+        for (data_id, expected) in test_cases {
+            let detected = ConfigType::detect_by_data_id(data_id);
+            let detected_value = detected.as_ref().map(|e| e.as_ref().to_owned());
+            assert_eq!(
+                detected_value,
+                expected.map(|e| e.to_owned()),
+                "data_id: {data_id}"
+            );
+            let zip_detected = SetConfigReq::detect_config_type(Arc::new(data_id.to_owned()));
+            assert_eq!(detected, zip_detected, "data_id: {data_id}");
         }
     }
 }
