@@ -97,6 +97,8 @@ pub struct AppSysConfig {
     pub metrics_collect_interval_second: u64,
     pub metrics_log_interval_second: u64,
     pub metrics_log_enable: bool,
+    /// 是否开启Prometheus SD(HTTP Service Discovery)接口，默认关闭，独立于metrics采集开关
+    pub prometheus_metrics_enable: bool,
     pub console_captcha_enable: bool,
     pub run_in_docker: bool,
     pub naming_health_timeout: u64,
@@ -236,6 +238,10 @@ impl AppSysConfig {
             metrics_collect_interval_second = 1;
         }
         let metrics_log_enable = std::env::var("RNACOS_METRICS_ENABLE_LOG")
+            .unwrap_or("false".to_owned())
+            .parse()
+            .unwrap_or(false);
+        let prometheus_metrics_enable = std::env::var("RNACOS_PROMETHEUS_METRICS_ENABLE")
             .unwrap_or("false".to_owned())
             .parse()
             .unwrap_or(false);
@@ -399,6 +405,7 @@ impl AppSysConfig {
             metrics_log_enable,
             metrics_collect_interval_second,
             metrics_log_interval_second,
+            prometheus_metrics_enable,
             console_captcha_enable,
             run_in_docker,
             naming_health_timeout,

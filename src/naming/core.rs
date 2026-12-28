@@ -321,6 +321,30 @@ impl NamingActor {
         result
     }
 
+    /// Prometheus SD实例查询：按命名空间精确匹配、按不带group的服务名精确匹配，
+    /// 输出命中服务的全部实例快照（不按healthy/enabled过滤）
+    pub fn get_sd_instances(
+        &self,
+        namespace_id: Option<&str>,
+        service_name: Option<&str>,
+    ) -> Vec<Arc<Instance>> {
+        let mut result = Vec::new();
+        for (key, service) in &self.service_map {
+            if let Some(ns) = namespace_id {
+                if key.namespace_id.as_ref() != ns {
+                    continue;
+                }
+            }
+            if let Some(sn) = service_name {
+                if key.service_name.as_ref() != sn {
+                    continue;
+                }
+            }
+            result.extend(service.instances.values().cloned());
+        }
+        result
+    }
+
     fn remove_empty_service(&mut self, service_map_key: ServiceKey) -> anyhow::Result<()> {
         if let Some(service) = self.service_map.get(&service_map_key) {
             if service.instance_size <= 0 {
@@ -1478,6 +1502,11 @@ pub enum NamingCmd {
     NotifyRemoveRaftInstance(InstanceKey),
     InitInstanceMeta(ServiceKey, Vec<InstanceMetaDto>),
     QueryAllServiceInstanceMetaData,
+    //Prometheus SD查询：按命名空间与服务名(不带group)过滤实例，None表示不过滤
+    QuerySdInstanceList {
+        namespace_id: Option<Arc<String>>,
+        service_name: Option<Arc<String>>,
+    },
 }
 
 pub enum NamingResult {
@@ -1499,6 +1528,7 @@ pub enum NamingResult {
     DiffDistroData(DistroData),
     DistroInstancesSnapshot(Vec<Arc<Instance>>),
     AllServiceInstanceMetaData(Vec<(ServiceKey, Vec<InstanceMetaDto>)>),
+    SdInstanceList(Vec<Arc<Instance>>),
 }
 
 impl Supervised for NamingActor {
@@ -1786,6 +1816,13 @@ impl Handler<NamingCmd> for NamingActor {
                 let data = self.get_service_metadata_list();
                 Ok(NamingResult::AllServiceInstanceMetaData(data))
             }
+            NamingCmd::QuerySdInstanceList {
+                namespace_id,
+                service_name,
+            } => Ok(NamingResult::SdInstanceList(self.get_sd_instances(
+                namespace_id.as_ref().map(|s| s.as_str()),
+                service_name.as_ref().map(|s| s.as_str()),
+            ))),
         }
     }
 }
