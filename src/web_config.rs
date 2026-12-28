@@ -12,6 +12,7 @@ use crate::openapi::debug::debug_config;
 use crate::openapi::health::health_config;
 use crate::openapi::mcp::mcp_config;
 use crate::openapi::metrics::metrics_config;
+use crate::openapi::prometheus::prometheus_route_config;
 use crate::openapi::{
     openapi_route_config, rnacos_openapi_config, v1::console as nacos_console,
     v2::console as nacos_console_v2,
@@ -116,6 +117,9 @@ pub fn app_config(conf_data: AppSysConfig) -> impl FnOnce(&mut ServiceConfig) {
             raft_config(config);
             nacos_console_api_config(config);
             openapi_route_config(config);
+            if conf_data.prometheus_metrics_enable {
+                prometheus_route_config(config);
+            }
             #[cfg(feature = "debug")]
             debug_config(config);
         } else {
@@ -128,6 +132,9 @@ pub fn app_config(conf_data: AppSysConfig) -> impl FnOnce(&mut ServiceConfig) {
             raft_config(config);
             nacos_console_api_config(config);
             openapi_route_config(config);
+            if conf_data.prometheus_metrics_enable {
+                prometheus_route_config(config);
+            }
             console_api_config_v2(config);
             console_api_config_v1(config);
             console_page_config(config);

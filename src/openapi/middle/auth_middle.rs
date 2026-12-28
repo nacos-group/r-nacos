@@ -35,6 +35,8 @@ lazy_static::lazy_static! {
     pub static ref IGNORE_METRICS_PATH: Vec<&'static str> = vec![
         "/nacos/v1/cs/configs/listener"
     ];
+    //Prometheus SD路径前缀豁免：通用token校验跳过，鉴权由prometheus模块自行实现
+    pub static ref IGNORE_PREFIX_PATH: Vec<&'static str> = vec!["/nacos/prometheus"];
     //pub static ref PARM_AUTH_TOKEN: Regex = Regex::new(r"accessToken=(\w*)").unwrap();
 }
 
@@ -95,6 +97,7 @@ where
         let is_check_path = if enable_auth {
             (API_PATH.is_match(path) || R_NACOS_API_PATH.is_match(path))
                 && !IGNORE_PATH.contains(&path)
+                && !IGNORE_PREFIX_PATH.iter().any(|p| path.starts_with(p))
         } else {
             true
         };
@@ -170,7 +173,8 @@ where
     }
 }
 
-fn header_token(headers: &actix_web::http::header::HeaderMap) -> Option<Arc<String>> {
+/// 从请求头提取token：Authorization(Bearer或裸token)优先，其次accessToken头
+pub(crate) fn header_token(headers: &actix_web::http::header::HeaderMap) -> Option<Arc<String>> {
     if let Some(value) = headers.get(AUTHORIZATION_HEADER) {
         let value = value.to_str().unwrap_or_default();
         let token = value
@@ -187,7 +191,7 @@ fn header_token(headers: &actix_web::http::header::HeaderMap) -> Option<Arc<Stri
 
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct AccessInfo<'a> {
+pub(crate) struct AccessInfo<'a> {
     pub access_token: &'a str,
 }
 
@@ -215,7 +219,8 @@ fn bytes_to_payload(buf: web::Bytes) -> dev::Payload {
     dev::Payload::from(pl)
 }
 
-async fn get_user_session(
+/// 按CacheKey查询ApiTokenSession会话，供通用中间件与SD模块鉴权共用
+pub(crate) async fn get_user_session(
     app_share_data: &Arc<AppShareData>,
     key: CacheKey,
 ) -> anyhow::Result<Option<Arc<TokenSession>>> {

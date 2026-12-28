@@ -33,6 +33,7 @@ pub(crate) mod health;
 pub(crate) mod metrics;
 pub mod middle;
 pub(crate) mod naming;
+pub(crate) mod prometheus;
 pub(crate) mod v1;
 pub(crate) mod v2;
 
