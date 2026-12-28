@@ -262,6 +262,7 @@ sudo apt install rnacos
 |RNACOS_GRPC_DETECTION_TIMEOUT_SECOND|gRPC心跳检测超时时间，单位为秒|15|20|0.8.1|
 |RNACOS_ENABLE_GRPC_DETECTION_LOG|是否开启打印GRPC心跳请求日志|false|true|0.8.1|
 |RNACOS_NAMING_INSTANCE_METADATA_PERSISTENCE_ENABLE|是否启用注册中心实例元数据持久化|true|false|0.8.3|
+|RNACOS_PROMETHEUS_METRICS_ENABLE|是否开启Prometheus SD服务发现接口（对应nacos的nacos.prometheus.metrics.enabled）|false|true|0.8.9|
 
  启动配置方式可以参考： [运行参数说明](https://r-nacos.github.io/docs/notes/env_config/)
 
@@ -481,6 +482,7 @@ nacos_rust_client = "0.3.0"
 1. 支持注册中心的基础功能
 2. 兼容配置中心的SDK协议
 3. 暂不支持1.x的 udp 实例变更实时通知，只支持 2.x 版本grpc实例变更实时通知 。最开始的版本也有支持过udp实例变更 通知，后面因支持 grpc 的两者不统一，就暂时去掉，后继可以考虑加回去。
+4. 支持Prometheus SD(HTTP服务发现)接口，开启后Prometheus可以自动发现注册在r-nacos上的服务实例并抓取metrics数据（默认关闭，通过`RNACOS_PROMETHEUS_METRICS_ENABLE=true`开启，详细参考 [Prometheus SD服务发现](https://r-nacos.github.io/docs/prometheus_sd/)）。
 
 ### 二、面向开发、管理员的控制台的功能
 

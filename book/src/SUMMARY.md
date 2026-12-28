@@ -8,6 +8,8 @@
 
 - [运行参数说明](./deplay_env.md)
 
+- [Prometheus SD服务发现](./prometheus_sd.md)
+
 - [性能与容量说明](./performance.md)
 
 - [版本说明](./version_describe.md)
