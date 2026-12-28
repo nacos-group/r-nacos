@@ -1,0 +1,313 @@
+<!DOCTYPE HTML>
+<html lang="cn" class="sidebar-visible no-js light">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Prometheus SD服务发现 - r-nacos文档</title>
+                
+
+        <!-- Custom HTML head -->
+        
+
+        <meta content="text/html; charset=utf-8" http-equiv="Content-Type">
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff" />
+
+                <link rel="icon" href="favicon.svg">
+                        <link rel="shortcut icon" href="favicon.png">
+                <link rel="stylesheet" href="css/variables.css">
+        <link rel="stylesheet" href="css/general.css">
+        <link rel="stylesheet" href="css/chrome.css">
+                <link rel="stylesheet" href="css/print.css" media="print">
+        
+        <!-- Fonts -->
+        <link rel="stylesheet" href="FontAwesome/css/font-awesome.css">
+                <link rel="stylesheet" href="fonts/fonts.css">
+        
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" href="highlight.css">
+        <link rel="stylesheet" href="tomorrow-night.css">
+        <link rel="stylesheet" href="ayu-highlight.css">
+
+        <!-- Custom theme stylesheets -->
+        
+            </head>
+    <body>
+        <!-- Provide site root to javascript -->
+        <script type="text/javascript">
+            var path_to_root = "";
+            var default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "navy" : "light";
+        </script>
+
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script type="text/javascript">
+            try {
+                var theme = localStorage.getItem('mdbook-theme');
+                var sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script type="text/javascript">
+            var theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            var html = document.querySelector('html');
+            html.classList.remove('no-js')
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add('js');
+        </script>
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script type="text/javascript">
+            var html = document.querySelector('html');
+            var sidebar = 'hidden';
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            }
+            html.classList.remove('sidebar-visible');
+            html.classList.add("sidebar-" + sidebar);
+        </script>
+
+        <nav id="sidebar" class="sidebar" aria-label="Table of contents">
+            <div class="sidebar-scrollbox">
+                <ol class="chapter"><li class="chapter-item expanded affix "><a href="intro.html">简介</a></li><li class="chapter-item expanded "><a href="quick-started.html"><strong aria-hidden="true">1.</strong> 快速开始</a></li><li class="chapter-item expanded "><a href="cluster_deploy.html"><strong aria-hidden="true">2.</strong> 集群部署</a></li><li class="chapter-item expanded "><a href="deplay_env.html"><strong aria-hidden="true">3.</strong> 运行参数说明</a></li><li class="chapter-item expanded "><a href="prometheus_sd.html" class="active"><strong aria-hidden="true">4.</strong> Prometheus SD服务发现</a></li><li class="chapter-item expanded "><a href="performance.html"><strong aria-hidden="true">5.</strong> 性能与容量说明</a></li><li class="chapter-item expanded "><a href="version_describe.html"><strong aria-hidden="true">6.</strong> 版本说明</a></li><li class="chapter-item expanded "><a href="faq.html"><strong aria-hidden="true">7.</strong> 常见问题</a></li><li class="chapter-item expanded "><a href="architecture.html"><strong aria-hidden="true">8.</strong> 架构</a></li><li class="chapter-item expanded "><a href="console_api.html"><strong aria-hidden="true">9.</strong> 控制台接口</a></li></ol>            </div>
+            <div id="sidebar-resize-handle" class="sidebar-resize-handle"></div>
+        </nav>
+
+        <div id="page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                
+                <div id="menu-bar-hover-placeholder"></div>
+                <div id="menu-bar" class="menu-bar sticky bordered">
+                    <div class="left-buttons">
+                        <button id="sidebar-toggle" class="icon-button" type="button" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="sidebar">
+                            <i class="fa fa-bars"></i>
+                        </button>
+                        <button id="theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="theme-list">
+                            <i class="fa fa-paint-brush"></i>
+                        </button>
+                        <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="light">Light (default)</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="ayu">Ayu</button></li>
+                        </ul>
+                                                <button id="search-toggle" class="icon-button" type="button" title="Search. (Shortkey: s)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="S" aria-controls="searchbar">
+                            <i class="fa fa-search"></i>
+                        </button>
+                                            </div>
+
+                    <h1 class="menu-title">r-nacos文档</h1>
+
+                    <div class="right-buttons">
+                                                <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <i id="print-button" class="fa fa-print"></i>
+                        </a>
+                                                                        
+                    </div>
+                </div>
+
+                                <div id="search-wrapper" class="hidden">
+                    <form id="searchbar-outer" class="searchbar-outer">
+                        <input type="search" id="searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="searchresults-outer" aria-describedby="searchresults-header">
+                    </form>
+                    <div id="searchresults-outer" class="searchresults-outer hidden">
+                        <div id="searchresults-header" class="searchresults-header"></div>
+                        <ul id="searchresults">
+                        </ul>
+                    </div>
+                </div>
+                
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script type="text/javascript">
+                    document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="content" class="content">
+                    <main>
+                        <h1 id="prometheus-sd-服务发现"><a class="header" href="#prometheus-sd-服务发现">Prometheus SD 服务发现</a></h1>
+<p>Prometheus SD(HTTP Service Discovery) 是 Prometheus 的服务发现机制之一。Prometheus 周期性调用 SD 提供方的 HTTP 接口，获取抓取目标(targets)及其 labels，实现抓取目标的自动发现与更新。</p>
+<p>r-nacos 提供 Prometheus SD 接口能力，协议与 Java Nacos 的 Prometheus SD 对齐（参考官方文档 <a href="https://nacos-group.github.io/docs/v3.1/ecology/use-nacos-prometheus-sd/">use-nacos-prometheus-sd</a>）。开启后，Prometheus 可以自动发现注册在 r-nacos 上的微服务端点，并抓取它们的 metrics 数据。</p>
+<h2 id="功能开关"><a class="header" href="#功能开关">功能开关</a></h2>
+<p>Prometheus SD 功能默认关闭，通过独立的环境变量开启：</p>
+<table><thead><tr><th>参数KEY</th><th>内容描述</th><th>默认值</th><th>示例</th></tr></thead><tbody>
+<tr><td>RNACOS_PROMETHEUS_SD_ENABLE</td><td>是否开启Prometheus SD服务发现接口</td><td>false</td><td>true</td></tr>
+</tbody></table>
+<p>开启方式：</p>
+<pre><code class="language-shell">RNACOS_PROMETHEUS_SD_ENABLE=true ./rnacos
+</code></pre>
+<p>说明：</p>
+<ul>
+<li>功能默认关闭；关闭时 r-nacos 不注册任何 SD 接口，访问 <code>/nacos/prometheus*</code> 路径返回404。</li>
+<li>取值为 <code>false</code> 或其它非法值时视为关闭。</li>
+<li>该开关与内部监控指标开关 <code>RNACOS_ENABLE_METRICS</code>（<code>/nacos/metrics</code> 指标导出接口）相互独立，互不影响。</li>
+<li>对应 Java Nacos 的配置项 <code>nacos.prometheus.metrics.enabled</code>。</li>
+<li>修改配置后需要重启服务生效。</li>
+<li>集群部署时每个节点独立提供 SD 接口，Prometheus 侧可配置任一节点（或多个节点）的地址。</li>
+</ul>
+<h2 id="接口说明"><a class="header" href="#接口说明">接口说明</a></h2>
+<p>开启功能后，r-nacos 提供3个只读的 HTTP SD 接口（对齐 Java Nacos 接口定义，前缀 <code>/nacos/prometheus</code>）：</p>
+<table><thead><tr><th>接口</th><th>路径</th><th>说明</th></tr></thead><tbody>
+<tr><td>全量接口</td><td><code>GET /nacos/prometheus</code></td><td>返回所有命名空间下所有服务的实例</td></tr>
+<tr><td>命名空间级接口</td><td><code>GET /nacos/prometheus/namespaceId/{namespaceId}</code></td><td>返回指定命名空间下所有服务的实例</td></tr>
+<tr><td>服务级接口</td><td><code>GET /nacos/prometheus/namespaceId/{namespaceId}/service/{service}</code></td><td>返回指定命名空间下指定服务的实例</td></tr>
+</tbody></table>
+<p>接口行为说明：</p>
+<ul>
+<li>接口只有路径参数，没有 query 参数。</li>
+<li><code>namespaceId</code> 传空时按默认命名空间 <code>public</code> 处理。</li>
+<li>响应为裸 JSON 数组（HTTP SD 协议格式），<code>Content-Type</code> 为 <code>application/json</code>；无匹配实例时返回 <code>[]</code>。</li>
+<li>每个实例对应一个 SD 条目，<code>targets</code> 为单元素数组，格式为 <code>ip:port</code>。</li>
+<li>输出服务的全部实例，不按健康状态(healthy)或启用状态(enabled)过滤，与 Java Nacos 行为一致。</li>
+<li>服务级接口按不带 group 前缀的服务名精确匹配；同一服务注册在多个分组(group)下时，各分组的实例都会输出。</li>
+</ul>
+<h3 id="注册示例"><a class="header" href="#注册示例">注册示例</a></h3>
+<p>先通过 nacos open api 注册两个服务实例（一个带自定义元数据，一个不带）：</p>
+<pre><code class="language-shell">curl -X POST 'http://127.0.0.1:8848/nacos/v1/ns/instance' -d 'port=8000&amp;healthy=true&amp;ip=192.168.1.11&amp;weight=1.0&amp;serviceName=nacos.test.001&amp;groupName=foo&amp;metadata={&quot;app.name&quot;:&quot;foo&quot;,&quot;meta-tag&quot;:&quot;v1&quot;}'
+
+curl -X POST 'http://127.0.0.1:8848/nacos/v1/ns/instance' -d 'port=8000&amp;healthy=true&amp;ip=192.168.1.12&amp;weight=1.0&amp;serviceName=nacos.test.001&amp;groupName=foo'
+</code></pre>
+<h3 id="返回示例"><a class="header" href="#返回示例">返回示例</a></h3>
+<p>请求服务级接口：</p>
+<pre><code class="language-shell">curl 'http://127.0.0.1:8848/nacos/prometheus/namespaceId/public/service/nacos.test.001'
+</code></pre>
+<p>带自定义元数据的实例返回：</p>
+<pre><code class="language-json">[
+  {
+    &quot;targets&quot;: [&quot;192.168.1.11:8000&quot;],
+    &quot;labels&quot;: {
+      &quot;__meta_clusterName&quot;: &quot;DEFAULT&quot;,
+      &quot;__custom_metadata&quot;: &quot;true&quot;,
+      &quot;app_name&quot;: &quot;foo&quot;,
+      &quot;meta_tag&quot;: &quot;v1&quot;
+    }
+  }
+]
+</code></pre>
+<p>未填写自定义元数据的实例，<code>__custom_metadata</code> 为 <code>false</code>：</p>
+<pre><code class="language-json">[
+  {
+    &quot;targets&quot;: [&quot;192.168.1.12:8000&quot;],
+    &quot;labels&quot;: {
+      &quot;__meta_clusterName&quot;: &quot;DEFAULT&quot;,
+      &quot;__custom_metadata&quot;: &quot;false&quot;
+    }
+  }
+]
+</code></pre>
+<p>labels 字段说明：</p>
+<table><thead><tr><th>label</th><th>说明</th></tr></thead><tbody>
+<tr><td><code>__meta_clusterName</code></td><td>固定label，实例所属集群名，默认集群为 <code>DEFAULT</code>；字段名大小写与 Java Nacos 保持一致</td></tr>
+<tr><td><code>__custom_metadata</code></td><td>固定label，实例注册时是否填写了自定义元数据，取值 <code>true</code> / <code>false</code></td></tr>
+<tr><td>其它label</td><td>实例元数据键值对全量输出，键中的 <code>.</code> 与 <code>-</code> 会替换为 <code>_</code>（对齐 Java Nacos 行为）</td></tr>
+</tbody></table>
+<p>注：实例元数据的键归一化后如果与固定label（<code>__meta_clusterName</code>、<code>__custom_metadata</code>）同名，固定label优先，对应的元数据键不会输出。</p>
+<h2 id="鉴权说明"><a class="header" href="#鉴权说明">鉴权说明</a></h2>
+<ul>
+<li>Open API 鉴权关闭时（<code>RNACOS_ENABLE_OPEN_API_AUTH=false</code>，默认），SD 接口允许匿名访问，Prometheus 可直接拉取。</li>
+<li>Open API 鉴权开启时（<code>RNACOS_ENABLE_OPEN_API_AUTH=true</code>）：
+<ul>
+<li>SD 接口支持 HTTP Basic Auth 认证，用户为 r-nacos 控制台用户体系中的用户；Prometheus 的 scrape 配置原生支持 <code>basic_auth</code> 方式传递用户名密码。</li>
+<li>同时兼容现有的 Bearer token / accessToken 凭证，与现有 client SDK 行为一致。</li>
+<li>未携带凭证或校验失败时返回403，不返回 SD 数据。</li>
+</ul>
+</li>
+</ul>
+<p>对应 Java Nacos 的鉴权模型：SD 接口使用独立的 Basic Auth 过滤器链，鉴权总开关关闭时匿名放行。</p>
+<h2 id="prometheus-配置示例"><a class="header" href="#prometheus-配置示例">Prometheus 配置示例</a></h2>
+<p>最小配置（鉴权关闭时）：</p>
+<pre><code class="language-yaml">scrape_configs:
+  - job_name: 'nacos-sd'
+    http_sd_configs:
+      - url: 'http://127.0.0.1:8848/nacos/prometheus'
+        refresh_interval: 15s
+</code></pre>
+<p>开启 Open API 鉴权后，需要在 Prometheus 侧配置 <code>basic_auth</code>（用户名为 r-nacos 控制台用户）：</p>
+<pre><code class="language-yaml">scrape_configs:
+  - job_name: 'nacos-sd'
+    http_sd_configs:
+      - url: 'http://127.0.0.1:8848/nacos/prometheus'
+        refresh_interval: 15s
+        basic_auth:
+          username: 'admin'
+          password: 'admin'
+</code></pre>
+<p>也可以按命名空间、服务粒度配置多个 SD 任务：</p>
+<pre><code class="language-yaml">scrape_configs:
+  - job_name: 'nacos-sd-public'
+    http_sd_configs:
+      - url: 'http://127.0.0.1:8848/nacos/prometheus/namespaceId/public'
+
+  - job_name: 'nacos-sd-test-service'
+    http_sd_configs:
+      - url: 'http://127.0.0.1:8848/nacos/prometheus/namespaceId/public/service/nacos.test.001'
+</code></pre>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                                                    <a rel="prev" href="deplay_env.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <i class="fa fa-angle-left"></i>
+                            </a>
+                        
+                                                    <a rel="next" href="performance.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <i class="fa fa-angle-right"></i>
+                            </a>
+                        
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                                    <a rel="prev" href="deplay_env.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <i class="fa fa-angle-left"></i>
+                    </a>
+                
+                                    <a rel="next" href="performance.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+                            </nav>
+
+        </div>
+
+        
+        
+        
+                <script type="text/javascript">
+            window.playground_copyable = true;
+        </script>
+        
+        
+                <script src="elasticlunr.min.js" type="text/javascript" charset="utf-8"></script>
+        <script src="mark.min.js" type="text/javascript" charset="utf-8"></script>
+        <script src="searcher.js" type="text/javascript" charset="utf-8"></script>
+        
+        <script src="clipboard.min.js" type="text/javascript" charset="utf-8"></script>
+        <script src="highlight.js" type="text/javascript" charset="utf-8"></script>
+        <script src="book.js" type="text/javascript" charset="utf-8"></script>
+
+        <!-- Custom JS scripts -->
+        
+        
+    </body>
+</html>
