@@ -23,7 +23,11 @@ const GROUP: &str = "DEFAULT_GROUP";
 
 /// 构造一条与迁移导出 `build_config_record` 产出同构的配置记录：
 /// 默认命名空间（空租户，key 两段 `\x02` 分隔）、当前版本 1 条历史。
-fn build_config_record(data_id: &str, content: &str, config_type: Option<&str>) -> TransferRecordDto {
+fn build_config_record(
+    data_id: &str,
+    content: &str,
+    config_type: Option<&str>,
+) -> TransferRecordDto {
     let key = ConfigKey::new(data_id, GROUP, "");
     let value_do = ConfigValueDO {
         content: Some(content.to_owned()),
@@ -91,9 +95,7 @@ async fn check_config(base: &str, data_id: &str, content: &str, config_type: Opt
     let md5_ok = data.get("md5").and_then(Value::as_str) == Some(get_md5(content).as_str());
     let type_ok = match config_type {
         Some(v) => data.get("configType").and_then(Value::as_str) == Some(v),
-        None => data
-            .get("configType")
-            .is_some_and(|v| v.is_null()),
+        None => data.get("configType").is_some_and(|v| v.is_null()),
     };
     value_ok && md5_ok && type_ok
 }
@@ -110,7 +112,9 @@ async fn test_transfer_import_config_type_effect() {
         ("e2e-notype", "e2e transfer no type content", None),
     ];
 
-    let mut records = vec![build_namespace_record(&generate_unique_id("e2e_transfer_ns"))];
+    let mut records = vec![build_namespace_record(&generate_unique_id(
+        "e2e_transfer_ns",
+    ))];
     for (data_id, content, config_type) in configs {
         records.push(build_config_record(data_id, content, config_type));
     }
@@ -134,11 +138,7 @@ async fn test_transfer_import_config_type_effect() {
         .send()
         .await
         .expect("post transfer import");
-    assert_eq!(
-        resp.status(),
-        200,
-        "transfer import should return http 200"
-    );
+    assert_eq!(resp.status(), 200, "transfer import should return http 200");
 
     for (data_id, content, config_type) in configs {
         let ok = wait_for(
@@ -146,9 +146,7 @@ async fn test_transfer_import_config_type_effect() {
                 let base = base.clone();
                 let data_id = data_id.to_owned();
                 let content = content.to_owned();
-                async move {
-                    check_config(&base, &data_id, &content, config_type).await
-                }
+                async move { check_config(&base, &data_id, &content, config_type).await }
             },
             Duration::from_secs(15),
         )

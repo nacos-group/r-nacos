@@ -33,10 +33,7 @@ fn build_sd_target(instance: &Instance) -> SdTarget {
         }
         labels.insert(key, v.clone());
     }
-    labels.insert(
-        LABEL_CLUSTER_NAME.to_owned(),
-        instance.cluster_name.clone(),
-    );
+    labels.insert(LABEL_CLUSTER_NAME.to_owned(), instance.cluster_name.clone());
     labels.insert(
         LABEL_CUSTOM_METADATA.to_owned(),
         (!instance.metadata.is_empty()).to_string(),

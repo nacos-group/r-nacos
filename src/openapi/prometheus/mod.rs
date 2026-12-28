@@ -7,9 +7,7 @@ use actix_web::{HttpRequest, HttpResponse};
 use crate::common::appdata::AppShareData;
 use crate::common::constant::{AUTHORIZATION_HEADER, EMPTY_ARC_STRING};
 use crate::common::datetime_utils;
-use crate::openapi::middle::auth_middle::{
-    get_user_session, header_token, AccessInfo,
-};
+use crate::openapi::middle::auth_middle::{get_user_session, header_token, AccessInfo};
 use crate::raft::cache::model::{CacheKey, CacheType};
 use crate::user::{UserManagerReq, UserManagerResult};
 

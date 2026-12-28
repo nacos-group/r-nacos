@@ -86,7 +86,7 @@ rnacos 运行时支持的环境变量，如果不设置则按默认配置运行�
 |RNACOS_OAUTH2_USER_DEFAULT_ROLE|OAuth2.0用户默认角色,支持的值有：访客:VISITOR,开发者:DEVELOPER,管理员:ADMIN|DEVELOPER|VISITOR|0.7.4|
 |RNACOS_OAUTH2_BUTTON|OAuth2.0登录按钮显示文本|OAuth2.0 登录|OAuth2.0 登录|0.7.4|
 |RNACOS_NAMING_INSTANCE_METADATA_PERSISTENCE_ENABLE|是否启用注册中心实例元数据持久化|true|false|0.8.3|
-|RNACOS_PROMETHEUS_METRICS_ENABLE|是否开启Prometheus SD服务发现接口（对应nacos的nacos.prometheus.metrics.enabled）|false|true|0.8.9|
+|RNACOS_PROMETHEUS_SD_ENABLE|是否开启Prometheus SD服务发现接口（对应nacos的nacos.prometheus.metrics.enabled）|false|true|0.8.9|
 
 
 注：从v0.3.0开始，默认参数启动的节点会被当做只有一个节点，当前节点是主节点的集群部署。支持其它新增的从节点加入。

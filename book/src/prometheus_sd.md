@@ -10,12 +10,12 @@ Prometheus SD 功能默认关闭，通过独立的环境变量开启：
 
 | 参数KEY|内容描述|默认值|示例|
 |--|--|--|--|
-|RNACOS_PROMETHEUS_METRICS_ENABLE|是否开启Prometheus SD服务发现接口|false|true|
+|RNACOS_PROMETHEUS_SD_ENABLE|是否开启Prometheus SD服务发现接口|false|true|
 
 开启方式：
 
 ```shell
-RNACOS_PROMETHEUS_METRICS_ENABLE=true ./rnacos
+RNACOS_PROMETHEUS_SD_ENABLE=true ./rnacos
 ```
 
 说明：

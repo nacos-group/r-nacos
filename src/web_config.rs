@@ -117,7 +117,7 @@ pub fn app_config(conf_data: AppSysConfig) -> impl FnOnce(&mut ServiceConfig) {
             raft_config(config);
             nacos_console_api_config(config);
             openapi_route_config(config);
-            if conf_data.prometheus_metrics_enable {
+            if conf_data.prometheus_sd_enable {
                 prometheus_route_config(config);
             }
             #[cfg(feature = "debug")]
@@ -132,7 +132,7 @@ pub fn app_config(conf_data: AppSysConfig) -> impl FnOnce(&mut ServiceConfig) {
             raft_config(config);
             nacos_console_api_config(config);
             openapi_route_config(config);
-            if conf_data.prometheus_metrics_enable {
+            if conf_data.prometheus_sd_enable {
                 prometheus_route_config(config);
             }
             console_api_config_v2(config);

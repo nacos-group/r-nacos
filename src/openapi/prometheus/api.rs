@@ -37,10 +37,7 @@ async fn sd_response(
 }
 
 /// GET /nacos/prometheus 全量接口：输出所有命名空间下所有服务的实例
-pub(crate) async fn metric(
-    req: HttpRequest,
-    app: web::Data<Arc<AppShareData>>,
-) -> HttpResponse {
+pub(crate) async fn metric(req: HttpRequest, app: web::Data<Arc<AppShareData>>) -> HttpResponse {
     sd_response(None, None, req, app).await
 }
 

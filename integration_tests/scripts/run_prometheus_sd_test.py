@@ -4,9 +4,9 @@ run_prometheus_sd_test.py —— 启动 Prometheus SD 集成测试所需实例�
 
 自动完成:
 1. cargo build 编译 rnacos(如 debug 二进制不存在)
-2. 启动默认实例(不设置 RNACOS_PROMETHEUS_METRICS_ENABLE, http=18848 grpc=19848 console=20848), 用于用例C1
-3. 启动 SD 实例(RNACOS_PROMETHEUS_METRICS_ENABLE=true, 鉴权关闭, http=28848 grpc=29848 console=30848), 用于用例C2-C4
-4. 启动 SD+鉴权实例(RNACOS_PROMETHEUS_METRICS_ENABLE=true + RNACOS_ENABLE_OPEN_API_AUTH=true, http=38848 grpc=39848 console=40848), 用于用例C5
+2. 启动默认实例(不设置 RNACOS_PROMETHEUS_SD_ENABLE, http=18848 grpc=19848 console=20848), 用于用例C1
+3. 启动 SD 实例(RNACOS_PROMETHEUS_SD_ENABLE=true, 鉴权关闭, http=28848 grpc=29848 console=30848), 用于用例C2-C4
+4. 启动 SD+鉴权实例(RNACOS_PROMETHEUS_SD_ENABLE=true + RNACOS_ENABLE_OPEN_API_AUTH=true, http=38848 grpc=39848 console=40848), 用于用例C5
 5. 执行 prometheus_sd_test.py 全量用例(C1-C5)
 6. 停止实例并清理临时数据目录
 
@@ -95,7 +95,7 @@ def main():
 
     exit_code = 1
     try:
-        print("Starting default instance (RNACOS_PROMETHEUS_METRICS_ENABLE unset) ...")
+        print("Starting default instance (RNACOS_PROMETHEUS_SD_ENABLE unset) ...")
         start_instance(
             "default",
             DEFAULT_HTTP_PORT,
@@ -103,20 +103,20 @@ def main():
             WORK_DIR / "db_default",
             WORK_DIR / "default.log",
         )
-        print("Starting sd instance (RNACOS_PROMETHEUS_METRICS_ENABLE=true) ...")
+        print("Starting sd instance (RNACOS_PROMETHEUS_SD_ENABLE=true) ...")
         start_instance(
             "sd",
             SD_HTTP_PORT,
-            {"RNACOS_PROMETHEUS_METRICS_ENABLE": "true"},
+            {"RNACOS_PROMETHEUS_SD_ENABLE": "true"},
             WORK_DIR / "db_sd",
             WORK_DIR / "sd.log",
         )
-        print("Starting sd+auth instance (RNACOS_PROMETHEUS_METRICS_ENABLE=true + RNACOS_ENABLE_OPEN_API_AUTH=true) ...")
+        print("Starting sd+auth instance (RNACOS_PROMETHEUS_SD_ENABLE=true + RNACOS_ENABLE_OPEN_API_AUTH=true) ...")
         start_instance(
             "sd_auth",
             AUTH_HTTP_PORT,
             {
-                "RNACOS_PROMETHEUS_METRICS_ENABLE": "true",
+                "RNACOS_PROMETHEUS_SD_ENABLE": "true",
                 "RNACOS_ENABLE_OPEN_API_AUTH": "true",
             },
             WORK_DIR / "db_sd_auth",

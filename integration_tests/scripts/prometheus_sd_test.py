@@ -8,13 +8,13 @@ namespace/service filtering and the Basic Auth behavior.
 
 Prerequisites
 =============
-Case C1 needs a default instance (RNACOS_PROMETHEUS_METRICS_ENABLE unset,
+Case C1 needs a default instance (RNACOS_PROMETHEUS_SD_ENABLE unset,
 auth disabled) to verify the SD routes are NOT registered (404).
 
-Case C2-C4 need an SD-enabled instance (RNACOS_PROMETHEUS_METRICS_ENABLE=true,
+Case C2-C4 need an SD-enabled instance (RNACOS_PROMETHEUS_SD_ENABLE=true,
 auth disabled) with test instances registered through the open API.
 
-Case C5 needs an SD + auth instance (RNACOS_PROMETHEUS_METRICS_ENABLE=true,
+Case C5 needs an SD + auth instance (RNACOS_PROMETHEUS_SD_ENABLE=true,
 RNACOS_ENABLE_OPEN_API_AUTH=true) initialized with the default admin account
 (admin/admin).
 
